@@ -11,6 +11,12 @@ import type {
 } from "@/types/Response";
 
 type Envelope = { data?: unknown; message?: string };
+export type ServiceGroup = { id: number; code: string; name: string; is_active: boolean };
+function unwrapData<T>(response: unknown): T {
+  const root = response as Envelope;
+  const nested = root?.data as Envelope | undefined;
+  return (nested?.data ?? root?.data ?? response) as T;
+}
 const unwrapListResponse = (response: unknown): ServiceListResponse => {
   const root = response as Envelope;
   const nested = root?.data as Envelope | undefined;
@@ -85,6 +91,21 @@ const buildServiceFormData = (payload: ServiceMutationPayload): FormData => {
 
 export const servicesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getServiceGroups: builder.query<ServiceGroup[], void>({
+      query: () => ({ url: "/api/admin/services/groups/", method: "GET" }),
+      transformResponse: unwrapData<ServiceGroup[]>,
+      providesTags: [{ type: "Services", id: "GROUPS" }],
+    }),
+    createServiceGroup: builder.mutation<ServiceGroup, { code: string; name: string }>({
+      query: (data) => ({ url: "/api/admin/services/groups/", method: "POST", data }),
+      transformResponse: unwrapData<ServiceGroup>,
+      invalidatesTags: [{ type: "Services", id: "GROUPS" }],
+    }),
+    checkServiceCode: builder.query<{ code: string; available: boolean }, string>({
+      query: (code) => ({ url: "/api/admin/services/check-code/", method: "GET", params: { code } }),
+      transformResponse: unwrapData<{ code: string; available: boolean }>,
+      keepUnusedDataFor: 0,
+    }),
     uploadServiceOptionImage: builder.mutation<{ url: string }, File>({
       query: (file) => {
         const data = new FormData();
@@ -270,6 +291,9 @@ export const servicesApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetServiceGroupsQuery,
+  useCreateServiceGroupMutation,
+  useLazyCheckServiceCodeQuery,
   useUploadServiceOptionImageMutation,
   useGetServicesQuery,
   useGetServiceDetailQuery,
