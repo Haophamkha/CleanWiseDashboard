@@ -28,17 +28,13 @@ import {
 import {
   useGetServiceDetailQuery,
   useGetServicesQuery,
+  useGetServiceGroupsQuery,
 } from "@/services/servicesApi";
 import { apiError } from "@/features/bookings/booking-ui";
 
-const groups: Record<string, string> = {
-  HOME_CLEANING: "Dọn dẹp nhà",
-  APPLIANCE_CLEANING: "Vệ sinh thiết bị",
-  MOVING: "Chuyển nhà",
-  UPHOLSTERY_CLEANING: "Sofa, nệm, rèm, thảm",
-  CLEANING: "Dọn dẹp",
-};
 export default function ServicesPage() {
+  const groupsQuery = useGetServiceGroupsQuery();
+  const groups = Object.fromEntries((groupsQuery.data ?? []).map(group => [group.code, group.name]));
   const query = useGetServicesQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
@@ -53,7 +49,7 @@ export default function ServicesPage() {
   });
   const services = query.data?.data ?? [];
   const groupCodes = [
-    ...new Set(services.map((service) => service.section_code)),
+    ...new Set([...services.map((service) => service.section_code), ...(groupsQuery.data ?? []).map(group => group.code)]),
   ].sort();
   const filtered = services.filter(
     (service) =>
@@ -276,10 +272,6 @@ export default function ServicesPage() {
                 : `loading-${editingId}`
           }
           open
-          groupCodes={groupCodes}
-          groupsLoading={query.isLoading}
-          groupsError={query.isError}
-          onRetryGroups={() => { void query.refetch(); }}
           onClose={() => setModalOpen(false)}
           editingService={currentDetail}
           isEditMode={editingId !== null}

@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import {
   useCreateServiceMutation,
   useUpdateServiceMutation,
+  useGetServiceGroupsQuery,
+  useLazyCheckServiceCodeQuery,
 } from "@/services/servicesApi";
 import type {
   FormField,
@@ -30,15 +32,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import ServiceGroupCombobox from "./ServiceGroupCombobox";
+import { serviceCodeError } from "./serviceCodes";
 import PricingConfigBuilder from "./schema/PricingConfigBuilder";
 import ServiceSchemaBuilder from "./schema/ServiceSchemaBuilder";
 import { OptionImageUploadContext } from "./OptionImageUploadContext";
 
 type Props = {
-  groupCodes: string[];
-  groupsLoading?: boolean;
-  groupsError?: boolean;
-  onRetryGroups?: () => void;
   open: boolean;
   onClose: () => void;
   editingService?: ServiceDetail | null;
@@ -66,10 +65,6 @@ function fieldError(fields: FormField[]): string | null {
 }
 export default function ServiceFormModal({
   open,
-  groupCodes,
-  groupsLoading,
-  groupsError,
-  onRetryGroups,
   onClose,
   editingService,
   isEditMode,
@@ -81,9 +76,31 @@ export default function ServiceFormModal({
   const [createService, { isLoading: isCreating }] = useCreateServiceMutation();
   const [updateService, { isLoading: isUpdating }] = useUpdateServiceMutation();
   const [pendingImageUploads, setPendingImageUploads] = useState(0);
-  const busy = isCreating || isUpdating || pendingImageUploads > 0;
+  const [groupSaving, setGroupSaving] = useState(false);
+  const [groupDraft, setGroupDraft] = useState(false);
+  const [checkingSave, setCheckingSave] = useState(false);
+  const busy = isCreating || isUpdating || pendingImageUploads > 0 || groupSaving || checkingSave;
+  const groupsQuery = useGetServiceGroupsQuery();
+  const [checkCode] = useLazyCheckServiceCodeQuery();
+  const [codeTouched, setCodeTouched] = useState(false);
+  const [codeCheck, setCodeCheck] = useState<{ code: string; state: "checking" | "available" | "taken" | "error" } | null>(null);
   const [tab, setTab] = useState("info");
   const [code, setCode] = useState(editingService?.code ?? "");
+  const normalizedCode = code.trim().toUpperCase();
+  const codeFormatError = !isEdit && codeTouched ? serviceCodeError(code) : null;
+  const currentCheck = codeCheck?.code === normalizedCode ? codeCheck.state : null;
+  useEffect(() => {
+    if (isEdit || !codeTouched || serviceCodeError(normalizedCode)) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setCodeCheck({ code: normalizedCode, state: "checking" });
+      try {
+        const result = await checkCode(normalizedCode, false).unwrap();
+        if (!cancelled) setCodeCheck({ code: normalizedCode, state: result.available ? "available" : "taken" });
+      } catch { if (!cancelled) setCodeCheck({ code: normalizedCode, state: "error" }); }
+    }, 300);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [normalizedCode, isEdit, codeTouched, checkCode]);
   const [sectionCode, setSectionCode] = useState(
     editingService?.section_code ?? "",
   );
@@ -134,6 +151,7 @@ export default function ServiceFormModal({
   const save = async () => {
     if (busy) return;
     setError(null);
+    if (groupDraft) { setTab("info"); setError("Vui lòng tạo và chọn nhóm mới hoặc hủy tạo nhóm trước khi lưu dịch vụ."); return; }
     if (pricingErrors.length) {
       setTab("pricing");
       setError(
@@ -166,6 +184,18 @@ export default function ServiceFormModal({
     if (isEdit && !editingService) {
       setError("Chưa tải được dữ liệu dịch vụ. Vui lòng thử lại.");
       return;
+    }
+    if (!isEdit) {
+      setCodeTouched(true);
+      const invalidCode = serviceCodeError(code);
+      if (invalidCode) { setTab("info"); setError(invalidCode); return; }
+      setCheckingSave(true);
+      try {
+        const result = await checkCode(normalizedCode, false).unwrap();
+        setCodeCheck({ code: normalizedCode, state: result.available ? "available" : "taken" });
+        if (!result.available) { setTab("info"); setError("Mã dịch vụ đã tồn tại. Vui lòng chọn mã khác."); return; }
+      } catch { setTab("info"); setError("Chưa kiểm tra được mã dịch vụ. Vui lòng thử lại."); return; }
+      finally { setCheckingSave(false); }
     }
     const payload = {
       ...(isEdit ? {} : { code: code.trim().toUpperCase() }),
@@ -263,16 +293,24 @@ export default function ServiceFormModal({
                     <TabsContent value="info" className="mt-0 space-y-5">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <label className="flex flex-col gap-1.5 text-sm text-slate-600">
-                          <span>Mã dịch vụ</span>
+                          <span>Mã dịch vụ <span className="text-rose-500">*</span></span>
                           <Input
+                            aria-label="Mã dịch vụ"
+                            placeholder="VD: DON_NHA_THEO_GIO"
                             value={code}
                             readOnly={isEdit}
-                            maxLength={255}
-                            onChange={(event) => setCode(event.target.value)}
+                            maxLength={isEdit ? 255 : 50}
+                            aria-invalid={!!codeFormatError || currentCheck === "taken"}
+                            onBlur={() => { setCodeTouched(true); setCode(code.trim().toUpperCase()); }}
+                            onChange={(event) => setCode(event.target.value.toUpperCase())}
                             className={
                               isEdit ? "bg-slate-50 text-slate-500" : ""
                             }
                           />
+                          {!isEdit && <>
+                            <p className="text-xs text-slate-400">3–50 ký tự: chữ A–Z, số và dấu _. Bắt đầu bằng chữ, không có __ hoặc _ ở cuối. Mã không thể thay đổi sau khi tạo.</p>
+                            {codeFormatError ? <p role="alert" className="text-xs text-rose-600">{codeFormatError}</p> : currentCheck === "taken" ? <p role="alert" className="text-xs text-rose-600">Mã dịch vụ đã tồn tại. Vui lòng chọn mã khác.</p> : currentCheck === "available" ? <p role="status" className="text-xs text-emerald-600">✓ Mã có thể sử dụng.</p> : currentCheck === "checking" ? <p role="status" className="text-xs text-slate-500">Đang kiểm tra mã…</p> : currentCheck === "error" ? <p role="alert" className="text-xs text-rose-600">Chưa kiểm tra được mã. Hệ thống sẽ thử lại khi lưu.</p> : null}
+                          </>}
                           {isEdit && (
                             <p className="text-xs text-slate-400">
                               Mã định danh được giữ cố định.
@@ -282,11 +320,13 @@ export default function ServiceFormModal({
                         <ServiceGroupCombobox
                           value={sectionCode}
                           onChange={setSectionCode}
-                          codes={groupCodes}
+                          groups={groupsQuery.data ?? []}
                           disabled={busy}
-                          loading={groupsLoading}
-                          loadError={groupsError}
-                          onRetry={onRetryGroups}
+                          loading={groupsQuery.isLoading}
+                          loadError={groupsQuery.isError}
+                          onRetry={() => { void groupsQuery.refetch(); }}
+                          onBusyChange={setGroupSaving}
+                          onDraftChange={(draft) => { setGroupDraft(draft); setError(null); }}
                         />
                       </div>
                       <label className="flex flex-col gap-1.5 text-sm text-slate-600">
