@@ -445,6 +445,7 @@ export function BookingsPage() {
           ) : (
             <Table className="min-w-[1100px] table-fixed">
               <colgroup>
+                <col className="w-14" />
                 <col className="w-[16%]" />
                 <col className="w-[13%]" />
                 <col className="w-[14%]" />
@@ -456,12 +457,13 @@ export function BookingsPage() {
               </colgroup>
               <TableHeader className="bg-slate-50/80">
                 <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-5 text-center">STT</TableHead>
                   <SortHead
                     label="Đơn hàng"
                     field="created_at"
                     ordering={filters.ordering}
                     onSort={sortBy}
-                    className="pl-5"
+                    className=""
                   />
                   <SortHead
                     label="Khách hàng"
@@ -501,12 +503,13 @@ export function BookingsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data?.results.map((booking) => (
+                {data?.results.map((booking, index) => (
                   <TableRow
                     key={booking.id}
                     className={`h-20 ${isFetching ? "opacity-70" : ""}`}
                   >
-                    <TableCell className="min-w-0 pl-5 align-middle">
+                    <TableCell className="pl-5 text-center align-middle text-sm tabular-nums text-slate-500">{(((data?.page ?? 1) - 1) * (filters.page_size ?? 20)) + index + 1}</TableCell>
+                    <TableCell className="min-w-0 align-middle">
                       <Link
                         className="block truncate font-semibold text-blue-600 hover:text-blue-700 hover:underline"
                         href={`/bookings/${booking.id}`}
@@ -614,7 +617,7 @@ export function BookingsPage() {
                 ))}
                 {!data?.results.length && (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-40 text-center">
+                    <TableCell colSpan={9} className="h-40 text-center">
                       <div className="mx-auto flex max-w-sm flex-col items-center">
                         <ClipboardList className="mb-3 h-8 w-8 text-slate-300" />
                         <p className="font-medium text-slate-700">
