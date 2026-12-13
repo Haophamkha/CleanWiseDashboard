@@ -279,15 +279,25 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
                   <p className="text-sm text-slate-600">Mong muốn: {detail.requested_resolution_label}</p>
                 )}
               </div>
+              {detail.policy_snapshot?.deadline && (
+                <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-slate-700">
+                  <p className="font-semibold">Chính sách tiếp nhận tại thời điểm gửi</p>
+                  <p>{detail.policy_snapshot.label}</p>
+                  <p>Hạn gửi: {new Date(detail.policy_snapshot.deadline).toLocaleString("vi-VN")}</p>
+                </div>
+              )}
               {detail.attachments.length > 0 && (
                 <div>
                   <p className="mb-2 text-sm font-medium text-gray-700">
-                    Ảnh minh chứng ({detail.attachments.length})
+                    Minh chứng ({detail.attachments.length})
                   </p>
 
                   <div className="grid grid-cols-3 gap-2">
                     {detail.attachments.map((attachment) =>
-                      isImageFile(attachment.file_type, attachment.file) ? (
+                      attachment.file_type?.startsWith("video/") ? (
+                        <video key={attachment.id} controls playsInline preload="metadata" src={attachment.file}
+                          aria-label="Video minh chứng" className="col-span-3 aspect-video w-full rounded-md border bg-slate-900" />
+                      ) : isImageFile(attachment.file_type, attachment.file) ? (
                         <button
                           key={attachment.id}
                           type="button"
