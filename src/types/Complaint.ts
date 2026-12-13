@@ -47,6 +47,7 @@ export interface Complaint {
 }
 
 export interface ComplaintDetail extends Complaint {
+  policy_snapshot?: { label: string; deadline: string | null; video_required: boolean };
   customer_id?: number;
   customer_name?: string;
   discipline_case?: number | null;
