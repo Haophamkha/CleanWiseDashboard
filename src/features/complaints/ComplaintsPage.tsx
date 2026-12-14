@@ -42,7 +42,7 @@ export function ComplaintsPage({ initialTab }: { initialTab: "complaints" | "dis
 
 function ComplaintInbox() {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ComplaintStatusFilter>("");
+  const [statusFilter, setStatusFilter] = useState<ComplaintStatusFilter>("PENDING");
   const [stageFilter, setStageFilter] = useState<ComplaintStage | "">("");
   const [reporterFilter, setReporterFilter] = useState<
     ComplaintReporterRole | ""
