@@ -1,6 +1,7 @@
 import { baseApi } from "@/store/baseApi";
 import type {
   Complaint,
+  ComplaintSLAManagementRequest,
   ComplaintDetail,
   ComplaintPreview,
   ComplaintWorkflowRequest,
@@ -10,6 +11,7 @@ import type {
 } from "@/types/Complaint";
 
 const BASE_PATH = "/api/admin/complaints";
+type ComplaintSlaSummary = { due_soon: number; overdue: number; completed_late: number; today_total: number; today_date: string };
 
 const unwrapResponse = <T>(response: unknown): T => {
   if (response && typeof response === "object" && "data" in response) {
@@ -27,6 +29,16 @@ const unwrapResponse = <T>(response: unknown): T => {
 
 export const complaintApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getComplaintSlaSummary: builder.query<ComplaintSlaSummary, void>({
+      query: () => ({ url: `${BASE_PATH}/sla-summary/`, method: "GET" }),
+      transformResponse: unwrapResponse<ComplaintSlaSummary>,
+      providesTags: [{ type: "Complaints", id: "LIST" }],
+    }),
+    manageComplaintSla: builder.mutation<ComplaintDetail, ComplaintSLAManagementRequest>({
+      query: ({ id, ...data }) => ({ url: `${BASE_PATH}/${id}/sla/`, method: "POST", data }),
+      transformResponse: unwrapResponse<ComplaintDetail>,
+      invalidatesTags: (_result, error, { id }) => error ? [] : [{ type: "Complaints", id }, { type: "Complaints", id: "LIST" }],
+    }),
     getComplaints: builder.query<Complaint[], GetComplaintsParams | void>({
       query: (params) => ({
         url: `${BASE_PATH}/`,
@@ -147,6 +159,8 @@ export const complaintApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetComplaintSlaSummaryQuery,
+  useManageComplaintSlaMutation,
   useUpdateComplaintWorkflowMutation,
   useGetComplaintsQuery,
   useGetComplaintDetailQuery,

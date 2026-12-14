@@ -9,6 +9,37 @@ export type ComplaintStage = "BEFORE_SERVICE" | "IN_SERVICE" | "AFTER_SERVICE";
 
 export type ComplaintReporterRole = "CUSTOMER" | "WORKER";
 
+export interface ComplaintSLA {
+  status: "ON_TRACK" | "DUE_SOON" | "OVERDUE" | "WAITING" | "COMPLETED" | "COMPLETED_LATE";
+  stage: "RESPONSE" | "DECISION" | "COMPLETION" | "UPDATE" | null;
+  stage_label: string;
+  policy_version: string;
+  urgent: boolean;
+  legacy_grace: boolean;
+  due_at: string | null;
+  response_due_at: string;
+  decision_due_at: string;
+  completion_due_at: string | null;
+  supplement_due_at?: string | null;
+  supplement_expired?: boolean;
+  first_response_at: string | null;
+  decision_at: string | null;
+  completed_at: string | null;
+  priority: number;
+  breached_stages: string[];
+  extensions?: { id: number; stage: string; old_due_at: string; new_due_at: string; reason: string; status: "PENDING" | "APPROVED" | "REJECTED"; created_at: string; reviewed_at: string | null }[];
+}
+
+export interface ComplaintSLAManagementRequest {
+  id: number;
+  action: "URGENT" | "REASSIGN" | "REQUEST_EXTENSION" | "APPROVE_EXTENSION" | "REJECT_EXTENSION";
+  reason?: string;
+  stage?: "RESPONSE" | "DECISION" | "COMPLETION";
+  new_due_at?: string;
+  assigned_to?: number;
+  extension_id?: number;
+}
+
 /** Kết quả xử lý tiền do hệ thống tính. "" = không xử lý tiền. */
 export type ComplaintOutcome = "" | "REFUND_CUSTOMER" | "PAY_WORKER" | "RECOVER_WORKER_EARNING";
 
@@ -20,6 +51,7 @@ export interface ComplaintAttachment {
 }
 
 export interface Complaint {
+  sla?: ComplaintSLA | null;
   id: number;
   code?: string | null;
   booking: number;
@@ -47,6 +79,7 @@ export interface Complaint {
 }
 
 export interface ComplaintDetail extends Complaint {
+  can_supervise_sla?: boolean;
   policy_snapshot?: { label: string; deadline: string | null; video_required: boolean };
   customer_id?: number;
   customer_name?: string;
@@ -106,7 +139,7 @@ export interface ComplaintDetail extends Complaint {
   scheduled_start?: string | null;
   actual_start?: string | null;
   schedule_status?: string | null;
-  events?: { id: number; kind: string; label: string; message: string; is_public: boolean; created_at: string }[];
+  events?: { id: number; kind: string; label: string; message: string; is_public: boolean; created_at: string; actor_name?: string }[];
   proposal?: {
     id: number;
     status: "SENT" | "ACCEPTED" | "DECLINED" | "COMPLETED";

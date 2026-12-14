@@ -261,6 +261,7 @@ export function BookingDetailPage({ id }: { id: number }) {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-16 px-3 text-center">STT</TableHead>
                 <TableHead className="w-10">
                   <Checkbox
                     checked={
@@ -280,8 +281,9 @@ export function BookingDetailPage({ id }: { id: number }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {booking.schedules.map((schedule) => (
+              {booking.schedules.map((schedule, index) => (
                 <TableRow key={schedule.id}>
+                  <TableCell className="px-3 text-center tabular-nums text-slate-500">{index + 1}</TableCell>
                   <TableCell>
                     {selectable.some((s) => s.id === schedule.id) && (
                       <Checkbox

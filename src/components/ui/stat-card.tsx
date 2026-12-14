@@ -6,7 +6,7 @@ import { Skeleton } from "./skeleton";
 export function StatCard({ label, value, detail, icon: Icon, color, loading = false }: {
   label: string;
   value: ReactNode;
-  detail: string;
+  detail: ReactNode;
   icon: LucideIcon;
   color: string;
   loading?: boolean;

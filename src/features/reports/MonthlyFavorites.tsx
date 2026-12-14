@@ -93,10 +93,11 @@ export default function MonthlyFavorites({ refreshKey, selected }: { refreshKey:
                   <div className="max-h-80 overflow-auto">
                     <Table className="text-left">
                       <caption className="sr-only">Xếp hạng nhân viên theo số khách thêm yêu thích trong tháng {month}/{year}</caption>
-                      <TableHeader className="bg-slate-50/80"><TableRow><TableHead>Hạng</TableHead><TableHead>Nhân viên</TableHead><TableHead className="text-right">Số khách</TableHead></TableRow></TableHeader>
+                      <TableHeader className="bg-slate-50/80"><TableRow><TableHead className="w-16 px-3 text-center">STT</TableHead><TableHead>Hạng</TableHead><TableHead>Nhân viên</TableHead><TableHead className="text-right">Số khách</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        {data.top_workers.map(worker => (
+                        {data.top_workers.map((worker, index) => (
                           <TableRow key={worker.worker_id}>
+                            <TableCell className="px-3 text-center tabular-nums text-slate-500">{index + 1}</TableCell>
                             <TableCell className="py-3 pr-3 align-top"><span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-semibold ${worker.rank <= 3 ? "bg-rose-50 text-rose-600" : "bg-slate-50 text-slate-500"}`}>{worker.rank}</span></TableCell>
                             <TableCell className="py-3"><p className="font-medium text-slate-800">{worker.name}</p><p className="mt-0.5 text-xs text-slate-400">@{worker.username}</p>{!worker.active_current && <Badge variant="outline" className="mt-1">Hiện không hoạt động</Badge>}</TableCell>
                             <TableCell className="py-3 pl-3 text-right align-top font-semibold tabular-nums text-rose-600">{count(worker.favorite_count)}</TableCell>
