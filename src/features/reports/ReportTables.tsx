@@ -82,6 +82,7 @@ function ReportTable<T>({
       <Table className="min-w-[850px]">
         <TableHeader className="bg-slate-50">
           <TableRow>
+            <TableHead className="w-16 px-3 text-center">STT</TableHead>
             {columns.map((col) => (
               <TableHead key={col.label} className={col.className}>
                 {col.label}
@@ -91,8 +92,9 @@ function ReportTable<T>({
         </TableHeader>
         <TableBody>
           {data.results.length ? (
-            data.results.map((row) => (
+            data.results.map((row, index) => (
               <TableRow key={rowKey(row)}>
+                <TableCell className="px-3 text-center tabular-nums text-slate-500">{((data.page - 1) * data.page_size) + index + 1}</TableCell>
                 {columns.map((col) => (
                   <TableCell key={col.label} className={col.className}>
                     {col.render(row)}
@@ -103,7 +105,7 @@ function ReportTable<T>({
           ) : (
             <TableRow>
               <TableCell
-                colSpan={columns.length}
+                colSpan={columns.length + 1}
                 className="h-24 text-center text-slate-400"
               >
                 Chưa có dữ liệu trong kỳ này

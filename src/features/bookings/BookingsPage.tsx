@@ -92,6 +92,12 @@ const statusLabels: Record<string, string> = {
 };
 const DEFAULT_STATUS = "ASSIGNED";
 const DEFAULT_ORDERING = "next_schedule_start";
+const bookingDateFormatter = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
 const defaultFilters = (): BookingListParams => ({
   page: 1,
   page_size: 20,
@@ -298,7 +304,11 @@ export function BookingsPage() {
     {
       label: "Đơn hôm nay",
       value: summary?.today_total ?? 0,
-      detail: "Đơn mới được tạo",
+      detail: (
+        <span className="font-medium text-blue-600">
+          Ngày {bookingDateFormatter.format(new Date())}
+        </span>
+      ),
       icon: ClipboardList,
       color: "bg-blue-50 text-blue-600",
     },
@@ -518,7 +528,7 @@ export function BookingsPage() {
                         {booking.booking_code}
                       </Link>
                       <p className="mt-1 truncate text-xs text-slate-400">
-                        Tạo {compactDateTime(booking.created_at)}
+                        Tạo {bookingDateFormatter.format(new Date(booking.created_at))}
                       </p>
                     </TableCell>
                     <TableCell className="min-w-0 align-middle">

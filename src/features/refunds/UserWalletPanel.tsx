@@ -79,6 +79,7 @@ export function UserWalletPanel({ userId }: { userId: number }) {
           <Table className="w-full min-w-[640px] text-sm">
             <TableHeader className="border-b border-slate-200 bg-slate-50 text-left text-slate-600">
               <TableRow>
+                <TableHead className="w-16 px-3 text-center">STT</TableHead>
                 <TableHead className="px-3 py-2.5 font-medium">
                   Thời gian
                 </TableHead>
@@ -98,7 +99,7 @@ export function UserWalletPanel({ userId }: { userId: number }) {
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100">
-              {data?.results.map((t) => {
+              {data?.results.map((t, index) => {
                 const sign =
                   t.direction === "CREDIT"
                     ? "+"
@@ -117,6 +118,7 @@ export function UserWalletPanel({ userId }: { userId: number }) {
                     key={t.id}
                     className="align-top hover:bg-slate-50/60"
                   >
+                    <TableCell className="px-3 text-center tabular-nums text-slate-500">{((data.page - 1) * PAGE_SIZE) + index + 1}</TableCell>
                     <TableCell className="whitespace-nowrap px-3 py-2.5 text-slate-600">
                       {dateTime(t.created_at)}
                     </TableCell>

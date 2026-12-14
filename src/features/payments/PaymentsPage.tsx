@@ -184,6 +184,7 @@ export function PaymentsPage() {
         <Table className="w-full min-w-[900px] text-sm">
           <TableHeader className="border-b border-slate-200 bg-slate-50 text-left text-slate-600">
             <TableRow>
+              <TableHead className="w-16 px-3 text-center">STT</TableHead>
               <TableHead className="px-4 py-3 font-medium">Thời gian</TableHead>
               <TableHead className="px-4 py-3 font-medium">
                 Khách hàng
@@ -204,8 +205,9 @@ export function PaymentsPage() {
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-slate-100">
-            {data?.results.map((p) => (
+            {data?.results.map((p, index) => (
               <TableRow key={p.id} className="align-top hover:bg-slate-50/60">
+                <TableCell className="px-3 text-center tabular-nums text-slate-500">{((data.page - 1) * PAGE_SIZE) + index + 1}</TableCell>
                 <TableCell className="whitespace-nowrap px-4 py-3 text-slate-600">
                   <p>{dateTime(p.created_at)}</p>
                   {p.paid_at && (

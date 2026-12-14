@@ -168,6 +168,7 @@ export default function ServicesPage() {
             <Table className="min-w-[800px]">
               <TableHeader>
                 <TableRow className="bg-slate-50">
+                  <TableHead className="w-16 px-3 text-center">STT</TableHead>
                   <TableHead className="pl-5">Dịch vụ</TableHead>
                   <TableHead>Nhóm</TableHead>
                   <TableHead className="w-52">Trạng thái</TableHead>
@@ -178,15 +179,16 @@ export default function ServicesPage() {
                 {query.isLoading
                   ? Array.from({ length: 4 }, (_, i) => (
                       <TableRow key={i}>
-                        {Array.from({ length: 4 }, (_, j) => (
+                        {Array.from({ length: 5 }, (_, j) => (
                           <TableCell key={j}>
                             <Skeleton className="h-12" />
                           </TableCell>
                         ))}
                       </TableRow>
                     ))
-                  : filtered.map((service) => (
+                  : filtered.map((service, index) => (
                       <TableRow key={service.id}>
+                        <TableCell className="px-3 text-center tabular-nums text-slate-500">{index + 1}</TableCell>
                         <TableCell className="pl-5">
                           <div className="flex items-center gap-3">
                             <ServiceThumbnail
@@ -244,7 +246,7 @@ export default function ServicesPage() {
                 {!query.isLoading && !filtered.length && (
                   <TableRow>
                     <TableCell
-                      colSpan={4}
+                      colSpan={5}
                       className="h-32 text-center text-slate-400"
                     >
                       {services.length

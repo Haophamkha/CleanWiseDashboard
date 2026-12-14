@@ -53,20 +53,22 @@ const FILTERS: { value: WorkerListFilter; label: string }[] = [
 
 function WorkersTableSkeleton() {
   return (
-    <Table className="table-fixed">
+    <Table className="min-w-[1000px] table-fixed">
       <TableHeader className="bg-slate-50/80">
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-[24%]">Nhân viên</TableHead>
-          <TableHead className="w-[18%]">Liên hệ</TableHead>
-          <TableHead className="w-[20%]">Dịch vụ</TableHead>
-          <TableHead className="w-[14%]">Trạng thái</TableHead>
-          <TableHead className="w-[12%]">Hồ sơ</TableHead>
+          <TableHead className="w-[6%] px-3 text-center">STT</TableHead>
+          <TableHead className="w-[22%]">Nhân viên</TableHead>
+          <TableHead className="w-[17%]">Liên hệ</TableHead>
+          <TableHead className="w-[19%]">Dịch vụ</TableHead>
+          <TableHead className="w-[13%]">Trạng thái</TableHead>
+          <TableHead className="w-[11%]">Hồ sơ</TableHead>
           <TableHead className="w-[12%] text-right">Thao tác</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {Array.from({ length: 6 }).map((_, index) => (
           <TableRow key={index} className="hover:bg-transparent">
+            <TableCell className="px-3"><Skeleton className="mx-auto h-4 w-6" /></TableCell>
             <TableCell>
               <div className="flex items-center gap-3">
                 <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
@@ -319,20 +321,22 @@ function WorkersContent() {
             </p>
           </div>
         ) : (
-          <Table className="table-fixed">
+          <Table className="min-w-[1000px] table-fixed">
             <TableHeader className="bg-slate-50/80">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[24%]">Nhân viên</TableHead>
-                <TableHead className="w-[18%]">Liên hệ</TableHead>
-                <TableHead className="w-[20%]">Dịch vụ</TableHead>
-                <TableHead className="w-[14%]">Trạng thái</TableHead>
-                <TableHead className="w-[12%]">Hồ sơ</TableHead>
+                <TableHead className="w-[6%] px-3 text-center">STT</TableHead>
+                <TableHead className="w-[22%]">Nhân viên</TableHead>
+                <TableHead className="w-[17%]">Liên hệ</TableHead>
+                <TableHead className="w-[19%]">Dịch vụ</TableHead>
+                <TableHead className="w-[13%]">Trạng thái</TableHead>
+                <TableHead className="w-[11%]">Hồ sơ</TableHead>
                 <TableHead className="w-[12%] text-right">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredWorkers.map((worker) => (
+              {filteredWorkers.map((worker, index) => (
                 <TableRow key={worker.id}>
+                  <TableCell className="px-3 text-center tabular-nums text-slate-500">{index + 1}</TableCell>
                   <TableCell>
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">

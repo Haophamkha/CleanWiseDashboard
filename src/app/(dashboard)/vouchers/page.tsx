@@ -201,17 +201,19 @@ export default function VouchersPage() {
         <div className="overflow-x-auto">
           <Table className="w-full min-w-[860px] table-fixed text-sm">
             <colgroup>
-              <col className="w-[13%]" />
-              <col className="w-[19%]" />
-              <col className="w-[11%]" />
+              <col className="w-[6%]" />
+              <col className="w-[12%]" />
+              <col className="w-[18%]" />
               <col className="w-[10%]" />
-              <col className="w-[13%]" />
               <col className="w-[9%]" />
-              <col className="w-[15%]" />
+              <col className="w-[12%]" />
+              <col className="w-[9%]" />
+              <col className="w-[14%]" />
               <col className="w-[10%]" />
             </colgroup>
             <TableHeader className="border-b border-slate-200 bg-slate-50/80 text-left text-xs uppercase tracking-wide text-slate-500">
               <TableRow>
+                <TableHead className="w-16 px-3 text-center">STT</TableHead>
                 <TableHead className="px-3 py-4 font-medium">Mã voucher</TableHead>
                 <TableHead className="px-3 py-4 font-medium">Tên chương trình</TableHead>
                 <TableHead className="px-3 py-4 font-medium">Mức giảm</TableHead>
@@ -226,7 +228,7 @@ export default function VouchersPage() {
               {(isLoading || (isFetching && vouchers.length === 0)) &&
                 Array.from({ length: 5 }).map((_, index) => (
                   <TableRow key={index} className="animate-pulse">
-                    {Array.from({ length: 8 }).map((__, cellIndex) => (
+                    {Array.from({ length: 9 }).map((__, cellIndex) => (
                       <TableCell key={cellIndex} className="px-3 py-4">
                         <div className="h-4 rounded bg-slate-100" />
                       </TableCell>
@@ -236,7 +238,7 @@ export default function VouchersPage() {
 
               {!isLoading && isError && (
                 <TableRow>
-                  <TableCell colSpan={8} className="px-3 py-16 text-center">
+                  <TableCell colSpan={9} className="px-3 py-16 text-center">
                     <p className="text-sm font-medium text-red-600">
                       Không tải được danh sách voucher.
                     </p>
@@ -254,7 +256,7 @@ export default function VouchersPage() {
 
               {!isLoading && !isError && vouchers.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="px-3 py-16 text-center">
+                  <TableCell colSpan={9} className="px-3 py-16 text-center">
                     <p className="font-medium text-slate-600">
                       {hasFilters
                         ? "Không tìm thấy voucher phù hợp."
@@ -271,13 +273,14 @@ export default function VouchersPage() {
 
               {!isLoading &&
                 !isError &&
-                vouchers.map((voucher) => {
+                vouchers.map((voucher, index) => {
                   const badge = LIFECYCLE_BADGES[voucher.lifecycle_status];
                   return (
                     <TableRow
                       key={voucher.id}
                       className="transition-colors hover:bg-slate-50/80"
                     >
+                      <TableCell className="px-3 text-center tabular-nums text-slate-500">{index + 1}</TableCell>
                       <TableCell className="overflow-hidden px-3 py-4">
                         <span className="block truncate rounded-lg bg-blue-50 px-2.5 py-1 font-semibold text-blue-700">
                           {voucher.code}

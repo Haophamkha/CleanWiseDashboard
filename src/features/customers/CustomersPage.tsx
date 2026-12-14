@@ -27,7 +27,6 @@ const customerName = (customer: User) => `${customer.first_name} ${customer.last
 const dateLabel = (value?: string | null) => value ? new Date(value).toLocaleDateString("vi-VN") : "Chưa cung cấp";
 const buttonFeedback = "cursor-pointer transition-all duration-150 hover:shadow-sm active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
 const statusFilters = [
-  { value: "all", label: "Tất cả khách hàng" },
   { value: "active", label: "Đang hoạt động" },
   { value: "inactive", label: "Đã khóa" },
 ];
@@ -130,13 +129,13 @@ function CustomerStatus({ customer }: { customer: User }) {
 export function CustomersPage() {
   const { data: users, isLoading, isFetching, isError, refetch } = useGetUsersQuery();
   const [searchTerm, setSearchTerm] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState("active");
   const [selectedId, setSelectedId] = useState<number>();
   const allCustomers = (users ?? []).filter((user) => user.role === "CUSTOMER");
   const search = searchTerm.trim().toLocaleLowerCase("vi-VN");
   const customers = allCustomers.filter((customer) => {
     const matchesSearch = [customerName(customer), customer.username, customer.email, customer.phone_number ?? "", String(customer.id)].some((value) => value.toLocaleLowerCase("vi-VN").includes(search));
-    return matchesSearch && (status === "all" || customer.is_active === (status === "active"));
+    return matchesSearch && customer.is_active === (status === "active");
   });
   const statistics = [
     { label: "Tổng khách hàng", value: allCustomers.length, detail: "Tài khoản khách hàng", icon: Users, color: "bg-blue-50 text-blue-600" },
@@ -245,6 +244,7 @@ export function CustomersPage() {
             <Table className="min-w-[1000px]">
               <TableHeader className="bg-slate-50/80">
                 <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-16 px-3 text-center">STT</TableHead>
                   <TableHead className="pl-5">Khách hàng</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Số điện thoại</TableHead>
@@ -254,8 +254,9 @@ export function CustomersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {customers.map((customer) => (
+                {customers.map((customer, index) => (
                   <TableRow key={customer.id}>
+                    <TableCell className="px-3 text-center tabular-nums text-slate-500">{index + 1}</TableCell>
                     <TableCell className="pl-5">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
@@ -305,7 +306,7 @@ export function CustomersPage() {
                 ))}
                 {!customers.length && (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-40 text-center">
+                    <TableCell colSpan={7} className="h-40 text-center">
                       <Users className="mx-auto mb-3 h-8 w-8 text-slate-300" />
                       <p className="font-medium text-slate-700">
                         Không tìm thấy khách hàng

@@ -3,15 +3,13 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useGetComplaintsQuery } from "@/services/complaintApi";
+import { useGetComplaintsQuery, useGetComplaintSlaSummaryQuery } from "@/services/complaintApi";
+import { Card, CardContent } from "@/components/ui/card";
 import { useDebounced } from "@/features/refunds/refund-utils";
 import { ComplaintsFilter, type ComplaintStatusFilter } from "./ComplaintsFilter";
 import { ComplaintsTable } from "./ComplaintsTable";
 import { DisciplineInbox } from "./DisciplineInbox";
-import type {
-  ComplaintReporterRole,
-  ComplaintStage,
-} from "@/types/Complaint";
+import type { ComplaintReporterRole } from "@/types/Complaint";
 
 export function ComplaintsPage({ initialTab }: { initialTab: "complaints" | "discipline" }) {
   const searchParams = useSearchParams();
@@ -41,9 +39,9 @@ export function ComplaintsPage({ initialTab }: { initialTab: "complaints" | "dis
 }
 
 function ComplaintInbox() {
+  const { data: slaSummary } = useGetComplaintSlaSummaryQuery(undefined, { pollingInterval: 30000 });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ComplaintStatusFilter>("PENDING");
-  const [stageFilter, setStageFilter] = useState<ComplaintStage | "">("");
   const [reporterFilter, setReporterFilter] = useState<
     ComplaintReporterRole | ""
   >("");
@@ -60,20 +58,28 @@ function ComplaintInbox() {
     ...(statusFilter === "SENT" || statusFilter === "ACCEPTED"
       ? { workflow_status: statusFilter }
       : statusFilter ? { status: statusFilter } : {}),
-    ...(stageFilter ? { stage: stageFilter } : {}),
     ...(reporterFilter ? { reporter_role: reporterFilter } : {}),
-  });
+  }, { pollingInterval: 30000, refetchOnFocus: true });
 
   return (
     <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-3" aria-label="Thống kê thời hạn khiếu nại">
+        {[
+          { label: "Sắp đến hạn", value: slaSummary?.due_soon, color: "text-amber-700", note: "Cần admin xử lý sớm" },
+          { label: "Quá hạn", value: slaSummary?.overdue, color: "text-rose-700", note: "Cần ưu tiên xử lý" },
+          { label: "Khiếu nại hôm nay", value: slaSummary?.today_total, color: "text-blue-700", note: `Ngày ${slaSummary?.today_date ? slaSummary.today_date.split("-").reverse().join("/") : "—"}` },
+        ].map(item => <Card key={item.label} className="shadow-none"><CardContent className="space-y-1 p-4">
+          <p className="text-sm text-slate-500">{item.label}</p>
+          <p className={`text-2xl font-semibold tabular-nums ${item.color}`}>{item.value ?? "—"}</p>
+          <p className={`text-xs ${item.label === "Khiếu nại hôm nay" ? "font-medium text-blue-600" : "text-slate-500"}`}>{item.note}</p>
+        </CardContent></Card>)}
+      </div>
       <ComplaintsFilter
         search={search}
         status={statusFilter}
-        stage={stageFilter}
         reporterRole={reporterFilter}
         onSearchChange={setSearch}
         onStatusChange={setStatusFilter}
-        onStageChange={setStageFilter}
         onReporterRoleChange={setReporterFilter}
         refreshing={isFetching}
         onRefresh={() => void refetch()}

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { CalendarClock, Check, UserRound } from "lucide-react";
+import { CalendarClock, Check } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProfileInfoCard } from "@/components/ui/profile-info-card";
@@ -87,6 +87,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
   const [service, setService] = useState("");
   const [refund, setRefund] = useState("");
   const [workerSearch, setWorkerSearch] = useState("");
+  const [workerDueAt, setWorkerDueAt] = useState("");
   const workerQuery = useDebounced(workerSearch).trim();
   const { currentData: workers, isFetching: workersLoading } = useSearchBookingWorkersQuery(
     { search: workerQuery, page: 1 }, { skip: action !== "OFFER" || service !== "CHANGE" },
@@ -97,7 +98,9 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
   const redoEarnings = detail.redo_earnings;
   const supplement = detail.supplement;
   const supplementStatus = supplement && {
-    PENDING: { label: "Chờ khách bổ sung", className: "border-blue-200 bg-blue-50 text-blue-900" },
+    PENDING: detail.sla?.supplement_expired
+      ? { label: "Đã hết hạn bổ sung", className: "border-amber-200 bg-amber-50 text-amber-900" }
+      : { label: "Chờ khách bổ sung", className: "border-blue-200 bg-blue-50 text-blue-900" },
     SUBMITTED: { label: "Khách đã bổ sung", className: "border-emerald-200 bg-emerald-50 text-emerald-900" },
     CLOSED: { label: "Yêu cầu đã đóng", className: "border-slate-200 bg-slate-50 text-slate-700" },
   }[supplement.status];
@@ -108,9 +111,9 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
   const acknowledged = detail.events?.some((event) => event.kind === "ACK");
   const canPropose = verified && acknowledged;
   const open = detail.status === "PENDING" || detail.status === "IN_REVIEW";
-  const canEdit = open && detail.can_manage_workflow;
+  const canEdit = open;
   const currentStep = !open ? 3 : proposal?.status === "ACCEPTED" ? 3
-    : proposal?.status === "SENT" ? 2 : detail.assigned_to ? 1 : 0;
+    : proposal?.status === "SENT" ? 2 : acknowledged ? 1 : 0;
   const { data: vouchers, isError: voucherError } = useGetVouchersQuery(
     { distribution_type: "ASSIGNED", is_active: true }, { skip: action !== "OFFER" },
   );
@@ -121,6 +124,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
     setRefund("");
     setWorkerSearch("");
     setError("");
+    if (next === "REQUEST_WORKER") setWorkerDueAt(new Date(Date.now() + (24 + 7) * 60 * 60 * 1000).toISOString().slice(0, 16));
   };
 
   async function send(payload: Omit<ComplaintWorkflowRequest, "id">) {
@@ -189,7 +193,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
         ))}
       </ol>
       <div className="grid gap-2 sm:grid-cols-2">
-        <ProfileInfoCard icon={UserRound} label="Người phụ trách" value={detail.assigned_to_name || "Chưa phân công"} />
+
         <ProfileInfoCard icon={CalendarClock} label="Thời gian phản hồi" value={detail.next_update_at ? formatDate(detail.next_update_at) : "Chưa xác định"} />
       </div>
       {(supplement || latestCustomerMessage) && (
@@ -204,6 +208,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
                       {formatDate(supplement.submitted_at)}
                     </time>
                   )}
+                  {detail.sla?.supplement_due_at && supplement.status === "PENDING" && <time className="text-xs" dateTime={detail.sla.supplement_due_at}>Hạn {formatDate(detail.sla.supplement_due_at)}</time>}
                 </div>
                 <p className="whitespace-pre-wrap wrap-anywhere">{supplement.message}</p>
               </CardContent>
@@ -302,9 +307,6 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
         </Card>
       )}
 
-      {open && !detail.assigned_to && (
-        <Button disabled={isLoading} onClick={() => void send({ action: "CLAIM" })}>Nhận xử lý</Button>
-      )}
       {canEdit && (
         <div className="flex flex-wrap gap-2">
           <Button variant={acknowledged ? "outline" : "default"} onClick={() => selectAction("ACK")}>Phản hồi khách</Button>
@@ -338,7 +340,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
           )}
           {action === "REQUEST_WORKER" && (
             <label className="block space-y-1 text-sm">Hạn phản hồi (giờ Việt Nam)
-              <Input type="datetime-local" name="worker_due_at" required />
+              <Input type="datetime-local" name="worker_due_at" required defaultValue={workerDueAt} />
             </label>
           )}
           {action === "OFFER" && <>
@@ -430,7 +432,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
 
 export function ComplaintHistory({ detail }: { detail: ComplaintDetail }) {
   const events = [
-    { id: 0, label: "Khách đã gửi khiếu nại", created_at: detail.created_at, message: "", is_public: true },
+    { id: 0, label: detail.reporter_role === "WORKER" ? "Nhân viên đã gửi khiếu nại" : "Khách đã gửi khiếu nại", created_at: detail.created_at, message: "", is_public: true, actor_name: detail.reporter_name },
     ...(detail.events ?? []),
   ].reverse();
 
@@ -444,6 +446,7 @@ export function ComplaintHistory({ detail }: { detail: ComplaintDetail }) {
             {!item.is_public && <StatusPill tone="slate">Nội bộ</StatusPill>}
           </div>
           <time className="text-xs text-slate-500" dateTime={item.created_at}>{formatDate(item.created_at)}</time>
+          {item.actor_name && <span className="ml-2 text-xs text-slate-500">· {item.actor_name}</span>}
           {item.message && <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{item.message}</p>}
         </li>
       ))}

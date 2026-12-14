@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Clock3, CreditCard, UserRound, UsersRound } from "lucide-react";
 import { ComplaintOrderLink } from "./ComplaintOrderLink";
+import { ComplaintSLAPanel } from "./ComplaintSLAPanel";
+import { WorkerComplaintReply } from "./WorkerComplaintReply";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -132,7 +134,7 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
     isLoading,
     isError,
     refetch,
-  } = useGetComplaintDetailQuery(complaintId, { refetchOnMountOrArgChange: true });
+  } = useGetComplaintDetailQuery(complaintId, { refetchOnMountOrArgChange: true, pollingInterval: 30000 });
 
   const [resolveComplaint, { isLoading: isResolving }] =
     useResolveComplaintMutation();
@@ -181,6 +183,10 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
 
   const handleResolve = async (status: ResolveComplaintRequest["status"]) => {
     setError(null);
+    if (status !== "IN_REVIEW" && !note.trim()) {
+      setError("Vui lòng nhập căn cứ xử lý khiếu nại.");
+      return;
+    }
 
     if (status === "RESOLVED" && outcome !== "" && !isDiscipline) {
       if (!previewReady || preview.isFetching || preview.isError || !preview.currentData) return;
@@ -239,6 +245,9 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
           <p className="text-sm text-red-600">Không tải được chi tiết khiếu nại.</p>
           <Button variant="outline" onClick={() => void refetch()}>Thử lại</Button>
         </div>
+      )}
+      {detail && (
+        <ComplaintSLAPanel key={detail.id} detail={detail} />
       )}
       {detail && (
         <div className={usesWorkflow ? "grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "space-y-4"}>
@@ -402,6 +411,7 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
 
           {!usesWorkflow && isOpen && (
             <div className="space-y-3 border-t border-gray-100 pt-4">
+              <WorkerComplaintReply id={detail.id} />
               <Textarea aria-label="Ghi chú xử lý"
                 value={note}
                 onChange={(e) => {
@@ -411,7 +421,7 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
                     setError(null);
                   }
                 }}
-                placeholder={isDiscipline ? "Căn cứ xử lý (bắt buộc khi kết luận)" : "Ghi chú xử lý (tùy chọn)"}
+                placeholder="Căn cứ xử lý (bắt buộc khi kết luận)"
                 rows={4}
               />
 
@@ -556,6 +566,8 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
               Khiếu nại đã được người gửi hủy.
             </p>
           )}
+
+          {!usesWorkflow && <Card><CardHeader><CardTitle>Nhật ký hồ sơ</CardTitle></CardHeader><CardContent><ComplaintHistory detail={detail} /></CardContent></Card>}
 
           {!usesWorkflow && (detail.status === "RESOLVED" || detail.status === "REJECTED") && (
             <p className="border-t border-gray-100 pt-4 text-sm text-gray-500">
