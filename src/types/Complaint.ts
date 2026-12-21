@@ -129,6 +129,11 @@ export interface ComplaintDetail extends Complaint {
     recoverable: string | null;
     recovery_shortfall: string | null;
   } | null;
+  redo_completion?: {
+    status: "NOT_SCHEDULED" | "INVALID_SCHEDULE" | "INACTIVE" | "WAITING_WORKER" | "WAITING_INVITATION" | "WAITING_SERVICE" | "INVALID_FREE_SERVICE" | "WAITING_EARNING" | "READY";
+    schedule_status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "MISSED" | null;
+    worker_name: string | null;
+  } | null;
   supplement?: {
     request_id: number;
     message: string;
