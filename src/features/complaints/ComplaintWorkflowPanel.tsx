@@ -45,6 +45,18 @@ const statementLabels = {
   CLOSED: "Đã đóng yêu cầu giải trình",
 };
 
+const redoCompletionMessages = {
+  NOT_SCHEDULED: "Cần tạo buổi làm lại trước khi hoàn tất phương án.",
+  INVALID_SCHEDULE: "Buổi làm lại không khớp khách hàng, dịch vụ hoặc lịch đã xác nhận. Kiểm tra lại đơn làm lại.",
+  INACTIVE: "Buổi làm lại đã bị hủy hoặc bỏ lỡ. Cập nhật phương án để sắp xếp lịch mới.",
+  WAITING_WORKER: "Chưa có nhân viên nhận buổi làm lại. Mở đơn làm lại để gửi lời mời cho nhân viên phù hợp.",
+  WAITING_INVITATION: "Đã gửi lời mời. Chờ nhân viên nhận buổi làm lại.",
+  WAITING_SERVICE: "Nhân viên đã nhận buổi làm lại. Chờ nhân viên hoàn thành và check-out.",
+  INVALID_FREE_SERVICE: "Kiểm tra lại đơn làm lại. Buổi làm lại phải là buổi mới có giá 0đ.",
+  WAITING_EARNING: "Buổi làm lại đã hoàn thành. Chờ hệ thống ghi nhận tiền công cho nhân viên.",
+  READY: "Buổi làm lại đã hoàn thành và đã ghi nhận tiền công. Có thể hoàn tất phương án.",
+};
+
 function CustomerComplaintMessage({ event }: { event: ComplaintEvent }) {
   return (
     <div className="space-y-1">
@@ -78,9 +90,11 @@ function localDateTime(value: string) {
   return value ? new Date(`${value}+07:00`).toISOString() : undefined;
 }
 
-export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
+export function ComplaintWorkflowPanel({ detail, onPreviewImage, onRefresh, isRefreshing }: {
   detail: ComplaintDetail;
   onPreviewImage: (url: string) => void;
+  onRefresh: () => void;
+  isRefreshing: boolean;
 }) {
   const [update, { isLoading }] = useUpdateComplaintWorkflowMutation();
   const [action, setAction] = useState<FormAction | null>(null);
@@ -96,6 +110,11 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
   const proposal = detail.proposal;
   const statement = detail.worker_statement;
   const redoEarnings = detail.redo_earnings;
+  const redoCompletion = detail.redo_completion;
+  const canComplete = proposal?.status === "ACCEPTED" &&
+    (proposal.service_action !== "REDO" || redoCompletion?.status === "READY");
+  const showRedoCompletion = proposal?.status === "ACCEPTED" &&
+    proposal.service_action === "REDO" && !!proposal.fulfillment_booking;
   const supplement = detail.supplement;
   const supplementStatus = supplement && {
     PENDING: detail.sla?.supplement_expired
@@ -139,7 +158,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!action) return;
+    if (!action || (action === "COMPLETE" && !canComplete)) return;
     const values = new FormData(event.currentTarget);
     const value = (key: string) => String(values.get(key) ?? "").trim();
     const payload: Omit<ComplaintWorkflowRequest, "id"> = { action };
@@ -293,8 +312,18 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
               <ComplaintOrderLink redo bookingId={proposal.fulfillment_booking} code={proposal.fulfillment_booking_code} subtitle={[
                 proposal.service_action_label,
                 proposal.scheduled_start && formatDate(proposal.scheduled_start),
-                proposal.worker_name,
+                redoCompletion?.worker_name ?? proposal.worker_name,
               ].filter(Boolean).join(" · ")} />
+            )}
+            {canEdit && showRedoCompletion && (
+              <div aria-live="polite" className={`space-y-2 rounded-md border p-3 ${canComplete ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
+                <p>{redoCompletion?.status === "WAITING_SERVICE" && redoCompletion.schedule_status === "IN_PROGRESS"
+                  ? "Nhân viên đang thực hiện buổi làm lại. Chờ nhân viên hoàn thành và check-out."
+                  : redoCompletion ? redoCompletionMessages[redoCompletion.status] : "Chưa tải được trạng thái buổi làm lại. Vui lòng làm mới để kiểm tra."}</p>
+                <Button type="button" size="sm" variant="outline" disabled={isRefreshing} onClick={onRefresh}>
+                  {isRefreshing ? "Đang cập nhật…" : "Làm mới trạng thái"}
+                </Button>
+              </div>
             )}
             {redoEarnings && proposal.fulfillment_booking && (
               <dl className="grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-3">
@@ -323,7 +352,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
             <Button disabled={isLoading} onClick={() => selectAction("SCHEDULE_REDO")}>
               Tạo buổi làm lại
             </Button>
-          ) : proposal?.status === "ACCEPTED" && <Button onClick={() => selectAction("COMPLETE")}>Hoàn tất phương án</Button>}
+          ) : proposal?.status === "ACCEPTED" && <Button disabled={!canComplete || isLoading} onClick={() => selectAction("COMPLETE")}>Hoàn tất phương án</Button>}
           {proposal?.status === "ACCEPTED" && proposal.service_action === "CHANGE" && (
             <BookingDetailLink bookingId={detail.booking} variant="secondary">Mở đơn để đổi lịch hoặc nhân viên</BookingDetailLink>
           )}
@@ -418,7 +447,7 @@ export function ComplaintWorkflowPanel({ detail, onPreviewImage }: {
               placeholder={action === "COMPLETE" && proposal?.service_action === "REDO" ? "Ghi lịch, nhân viên và kết quả buổi làm lại đã hoàn thành" : undefined} />
           </label>}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={isLoading}>{actions[action]}</Button>
+            <Button type="submit" disabled={isLoading || (action === "COMPLETE" && !canComplete)}>{actions[action]}</Button>
             <Button type="button" variant="ghost" onClick={() => selectAction(null)}>Hủy</Button>
           </div>
         </form>

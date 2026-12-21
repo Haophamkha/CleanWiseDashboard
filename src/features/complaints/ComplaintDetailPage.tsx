@@ -132,6 +132,7 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
   const {
     data: detail,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useGetComplaintDetailQuery(complaintId, { refetchOnMountOrArgChange: true, pollingInterval: 30000 });
@@ -400,7 +401,7 @@ export function ComplaintDetailPage({ complaintId }: { complaintId: number }) {
                   </TabsList>
                 </div>
                 <TabsContent value="workflow" forceMount className="mt-0 p-4 data-[state=inactive]:hidden sm:p-5">
-                  <ComplaintWorkflowPanel key={detail.id} detail={detail} onPreviewImage={setZoomedImage} />
+                  <ComplaintWorkflowPanel key={detail.id} detail={detail} onPreviewImage={setZoomedImage} onRefresh={() => void refetch()} isRefreshing={isFetching} />
                 </TabsContent>
                 <TabsContent value="history" className="mt-0 p-4 sm:p-5">
                   <ComplaintHistory detail={detail} />
